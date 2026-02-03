@@ -1,0 +1,35 @@
+name: Publish OTA Update
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Send OTA Update
+        run: |
+          echo "Reading page.json..."
+          PAYLOAD=$(cat page.json)
+          
+          # Replace the URL below with your actual endpoint
+          OTA_ENDPOINT="https://server.com/api/ota/publish"
+          
+          echo "Sending payload to $OTA_ENDPOINT"
+          
+          response=$(curl -s -w "%{http_code}" -o response.txt -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$OTA_ENDPOINT")
+          
+          http_code=${response: -3}
+          
+          if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+             echo "Success: OTA update published. HTTP $http_code"
+             cat response.txt
+          else
+             echo "Error: Failed to publish OTA update. HTTP $http_code"
+             cat response.txt
+             exit 1
+          fi
